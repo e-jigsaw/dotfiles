@@ -124,44 +124,56 @@ gpg --list-secret-keys  # GPG 鍵確認
 
 garden は Debian 13 (x86_64) で、SSH だけで使う。Home Manager で設定する (flake は `linux/`)。前提: `o/garden` の `setup.sh` が成功していること (curl が入る)。
 
-**最初の switch が終わって、新しいログインを確認するまで、今の SSH 接続は閉じない。**
+**最初に開いている SSH 接続 (接続 A) は、手順 3 の確認が終わるまで閉じない。ログアウトも、再接続で置き換えることもしない。Nix のインストールも同じ。** インストーラはシェルの起動ファイルを書き換えるので、壊れた時に、元の接続が残っている必要がある。手順 1 と 2 は接続 A とは別の接続 B で行い、手順 3 の確認では、さらに別の接続を開く。
+
+SSH の接続は、すべて Mac のターミナルから行う (`ssh garden`)。
 
 ### 1. Nix のインストール (Determinate Systems)
+
+接続 B (`ssh garden`) で実行する。
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
 ```
 
-終わったら一度ログインし直す。それまで `nix` は PATH にない。
+終わったら、接続 B を閉じて、新しい接続 B (`ssh garden`) を開く。それまで `nix` は PATH にない。接続 A は閉じない。
 
 ### 2. clone と最初の switch
 
-git と make は Debian に入っていないので、最初の switch だけ `nix shell` で一時的に使う。HTTPS で clone する。
+新しい接続 B で実行する。git と make は Debian に入っていないので、最初の switch だけ `nix shell` で使う。HTTPS で clone する。
 
 ```bash
-nix shell nixpkgs#git nixpkgs#gnumake
 mkdir -p ~/dev/github.com/e-jigsaw
-git clone https://github.com/e-jigsaw/dotfiles.git ~/dev/github.com/e-jigsaw/dotfiles
-cd ~/dev/github.com/e-jigsaw/dotfiles
-make switch
-exit
+nix shell nixpkgs#git --extra-experimental-features 'nix-command flakes' -c git clone https://github.com/e-jigsaw/dotfiles.git ~/dev/github.com/e-jigsaw/dotfiles
+```
+
+clone が成功してから、続けて実行する。
+
+```bash
+cd ~/dev/github.com/e-jigsaw/dotfiles && nix shell nixpkgs#git nixpkgs#gnumake --extra-experimental-features 'nix-command flakes' -c make switch
 ```
 
 既存の `~/.bashrc` などは `*.before-hm` に退避される。git と make は switch で入る。以降の更新は同じ repo で、入った make を使って `make update` (`linux/flake.lock` の更新) のあとに `make switch`。
 
 ### 3. 新しいログインの確認
 
-別の SSH 接続でログインし直し、次を実行する。
+Mac の新しいターミナルで、`ssh garden` を実行し、zsh が起動することを確認する。
+
+```bash
+ssh garden
+```
+
+さらに別の Mac のターミナルで、非対話の SSH でコマンドが使えることを確認する。
 
 ```bash
 ssh garden 'command -v rg claude codex'
 ```
 
-3 つとも `~/.nix-profile/bin/` の path が出て、ログインで zsh が起動したら、元の接続を閉じてよい。
+3 つとも `~/.nix-profile/bin/` の path が出たら、接続 A を閉じてよい。どちらかが失敗したら、接続 A を閉じずに、下の「困った時」を見る。
 
 ### 4. ~/.gitconfig.local
 
-名前、メールアドレス、署名の鍵は repo に入れず、ここに書く。
+garden で実行する。名前、メールアドレス、認証の設定は repo に入れず、ここに書く。ファイルが既にある時は、`cat >` で上書きせずに、エディタで編集する。
 
 ```bash
 cat > ~/.gitconfig.local << 'EOF'
@@ -173,6 +185,8 @@ EOF
 
 ### 5. Claude Code と Codex のログイン
 
+garden で実行する。
+
 ```bash
 claude auth login
 codex login --device-auth
@@ -180,9 +194,9 @@ codex login --device-auth
 
 ### 困った時
 
-bash から zsh への切り替えは、対話の端末で `bash` として起動した時だけ、zsh が 5 秒以内に起動できる時だけ行う。止めるには `NO_ZSH=1`。SSH なら `ssh -t garden NO_ZSH=1 bash -l`。`.zshrc` が終了したり止まったりする場合は、この切り替えでは防げない。
+bash から zsh への切り替えは、対話の端末で `bash` として起動した時だけ、zsh が 5 秒以内に起動できる時だけ行う。止めるには `NO_ZSH=1`。Mac のターミナルから `ssh -t garden NO_ZSH=1 bash -l` を実行する。`.zshrc` が終了したり止まったりする場合は、この切り替えでは防げない。
 
-前の世代に戻すには、一覧から戻したい世代の path (`(current)` は含めない) を見て、その `activate` を実行する。
+前の世代に戻すには、garden で、一覧から戻したい世代の path (`(current)` は含めない) を見て、その `activate` を実行する。
 
 ```bash
 cd ~/dev/github.com/e-jigsaw/dotfiles
