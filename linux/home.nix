@@ -14,6 +14,7 @@
       pkgs.fd
       pkgs.jq
       pkgs.tmux
+      pkgs.btop
       pkgs.yazi
       pkgs.claude-code
       nvim
