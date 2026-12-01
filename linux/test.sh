@@ -285,9 +285,9 @@ check_zsh_aliases() {
   # @l は、global alias を正しく調べられていることの確認
   is 'zsh の alias' \
     "$(clean bash -c '. ~/.bashrc; exec zsh -ic "$0"' \
-      'print -r -- "$aliases[gs], $aliases[ga], $(whence -w tk), @l=$+galiases[@l], @c=$+galiases[@c]$+aliases[@c]"' \
+      'print -r -- "$aliases[gs], $aliases[ga], @l=$+galiases[@l], @c=$+galiases[@c]$+aliases[@c]"' \
       2>/dev/null)" \
-    'git st, git add, tk: function, @l=1, @c=00'
+    'git st, git add, @l=1, @c=00'
 }
 
 check_git() {

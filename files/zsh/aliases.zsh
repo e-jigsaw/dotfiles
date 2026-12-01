@@ -1,4 +1,4 @@
-# zsh の alias と関数 (Mac / Linux 共通)。darwin/.zshrc から source する
+# zsh の alias (Mac / Linux 共通)。darwin/.zshrc から source する
 alias g="git"
 alias ga="git add"
 alias ggr="git gr"
@@ -16,4 +16,3 @@ alias t="tmux"
 alias c="claude"
 alias mt="mise trust"
 alias cx="codex"
-tk() { tmux kill-session -t "$@" }
