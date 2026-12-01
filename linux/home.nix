@@ -59,15 +59,27 @@
         PATH="$out"
       }
       __hm_dedupe_path
+
+      # この後の Home Manager の対話判定は 1 を返し、`. ~/.bashrc && コマンド` や
+      # set -e で後のコマンドが実行されなくなるので、先に 0 で抜ける
+      [[ $- == *i* ]] || return 0
     '';
 
     # bash 用の設定を読む前に切り替える。
-    # zsh が起動できない時や止まる時は、ログインできるように bash のまま使う
+    # zsh が起動できない時や止まる時は、ログインできるように bash のまま使う。
+    # `bash -i` でも、pipe やスクリプトの時は切り替えない (コマンドが失われる)。
+    # スクリプトの時は $0 がそのパスになる。判断できない名前の時も bash のまま使う
     initExtra = lib.mkMerge [
       (lib.mkOrder 50 ''
+        __hm_switch=
+        if [[ -t 0 && -t 1 && $# -eq 0 ]]; then
+          case "$0" in
+            bash | -bash | /bin/bash | /usr/bin/bash) __hm_switch=1 ;;
+          esac
+        fi
         __hm_parent=
         { read -r __hm_parent <"/proc/$PPID/comm"; } 2>/dev/null
-        if [[ "''${NO_ZSH-}" != 1 && -z "''${BASH_EXECUTION_STRING+x}" && "$__hm_parent" != zsh ]] &&
+        if [[ -n "$__hm_switch" && "''${NO_ZSH-}" != 1 && -z "''${BASH_EXECUTION_STRING+x}" && "$__hm_parent" != zsh ]] &&
           timeout -k 1 5 zsh -c exit </dev/null >/dev/null 2>&1; then
           if shopt -q login_shell; then
             exec zsh -l
@@ -75,7 +87,7 @@
             exec zsh
           fi
         fi
-        unset __hm_parent
+        unset __hm_switch __hm_parent
       '')
       # genericLinux は、対話の時にもう一度 nix.sh を読む
       (lib.mkAfter "__hm_dedupe_path")

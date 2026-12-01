@@ -66,6 +66,7 @@ clean() {
 # in_pty <入力> <コマンド...>
 # pty でシェルを起動し、その実体を "comm|引数" で出力する。<入力> が空でなければ、
 # それを入力した後の実体も出力する。止まったり先に終わったりしたら、その旨を出力する。
+# <入力> が - なら何も入力せず、コマンドが自分で出力する <...> を読む。
 # -c で確認すると zsh に切り替わらないのが正しい動作になるので、必ず入力で渡す
 in_pty() {
   clean expect -f "$work/pty.exp" "$@" || true
@@ -87,9 +88,13 @@ proc finish {message} {
 
 # 入力のエコーには <%s|%s> と出るので、結果の行とは区別できる
 proc probe {} {
-  global result
   send -- {printf '<%s|%s>\n' "$(cat /proc/$$/comm)" "$(tr '\0' ' ' </proc/$$/cmdline)"}
   send -- "\r"
+  read_result
+}
+
+proc read_result {} {
+  global result
   expect {
     -re {<([a-z]+\|[^>]*[^> ]) *>} { lappend result $expect_out(1,string) }
     timeout { finish timeout }
@@ -98,12 +103,16 @@ proc probe {} {
 }
 
 spawn -noecho {*}[lrange $argv 1 end]
-probe
-if {$input ne ""} {
-  send -- "$input\r"
+if {$input eq "-"} {
+  read_result
+} else {
   probe
+  if {$input ne ""} {
+    send -- "$input\r"
+    probe
+  }
+  send -- "exit\r"
 }
-send -- "exit\r"
 expect {
   eof {}
   timeout { finish "exit timeout" }
@@ -127,10 +136,17 @@ check_noninteractive() {
   is '対話の PATH は重複しない' \
     "$(clean bash -lic 'echo "$PATH"' 2>/dev/null | tr : '\n' | sort | uniq -c | awk '$1 > 1')" ''
   is '非対話の出力' "$(clean bash -c '. ~/.bashrc' 2>&1)" ''
+  is '非対話の終了コード (&&)' \
+    "$(clean bash -c '. ~/.bashrc && echo reached' 2>&1; echo "exit=$?")" $'reached\nexit=0'
+  is '非対話の終了コード (set -e)' \
+    "$(clean bash -ec '. ~/.bashrc; echo reached' 2>&1; echo "exit=$?")" $'reached\nexit=0'
 }
 
 check_interactive() {
   is '対話' "$(in_pty '' bash -l)" 'zsh|zsh -l / done'
+  is '対話 (SSH のログインと同じ -bash)' \
+    "$(in_pty '' bash -c 'exec -a -bash bash')" 'zsh|zsh -l / done'
+  is '対話 (/bin/bash -l)' "$(in_pty '' /bin/bash -l)" 'zsh|zsh -l / done'
   is '対話 (ログインシェルではない)' "$(in_pty '' bash)" 'zsh|zsh / done'
   is 'NO_ZSH=1' "$(in_pty '' env NO_ZSH=1 bash -l)" 'bash|bash -l / done'
   # 続けて exit しておくと、最後の exit 1 回で両方のシェルが終わる
@@ -138,6 +154,26 @@ check_interactive() {
   is 'bash -ic の出力' "$(clean bash -ic 'echo ok' 2>/dev/null)" ok
   # 最後のコマンドは exec されて実体が変わるので、true を足す
   is 'bash -ic の実体' "$(clean bash -ic 'cat /proc/$$/comm; true' 2>/dev/null)" bash
+}
+
+# 対話モードでも、スクリプトや pipe の時は bash のまま実行する
+check_interactive_script() {
+  local script="$work/script.sh"
+  cat >"$script" <<'EOF'
+printf '<%s|%s>\n' "$(cat /proc/$$/comm)" "$#:$1:$2"
+EOF
+  is 'bash -i スクリプト' "$(in_pty - bash -i "$script")" 'bash|0:: / done'
+  is 'bash -i スクリプト (引数あり)' \
+    "$(in_pty - bash -i "$script" 'a b' c)" 'bash|2:a b:c / done'
+  is 'bash -s (引数あり)' "$(in_pty '' bash -s a)" 'bash|bash -s a / done'
+
+  is 'bash -i に pipe' \
+    "$(clean bash -c 'echo "cat /proc/\$\$/comm; true" | bash -i' 2>/dev/null)" bash
+  # stdin と stdout の条件を、片方ずつ確認する
+  is 'bash -i に pipe (stdout は端末)' \
+    "$(in_pty - bash -c 'cat "$0" | bash -i' "$script")" 'bash|0:: / done'
+  is 'bash -i から pipe (stdin は端末)' \
+    "$(in_pty '' bash -c 'bash -i | cat')" 'bash|bash -i / done'
 }
 
 # check_broken_zsh <名前> <zsh の代わりに実行するコマンド>
@@ -213,6 +249,7 @@ check_all() {
   check_backup
   check_noninteractive
   check_interactive
+  check_interactive_script
   check_broken_zsh '壊れた zsh' 'exit 1'
   check_broken_zsh '止まる zsh' 'exec sleep 1000'
   check_zsh_aliases
