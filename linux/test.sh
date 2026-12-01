@@ -148,10 +148,10 @@ check_make() {
 
 check_noninteractive() {
   is '非対話の PATH (前提: 継承した PATH にはない)' \
-    "$(clean bash -c 'type -P rg claude codex')" ''
+    "$(clean bash -c 'type -P rg claude')" ''
   is '非対話の PATH' \
-    "$(clean bash -c '. ~/.bashrc; command -v rg claude codex')" \
-    "$(printf "$HOME/.nix-profile/bin/%s\n" rg claude codex)"
+    "$(clean bash -c '. ~/.bashrc; command -v rg claude')" \
+    "$(printf "$HOME/.nix-profile/bin/%s\n" rg claude)"
   is '非対話の PATH は重複しない' \
     "$(clean bash -c '. ~/.bashrc; . ~/.bashrc; echo "$PATH"')" "$LOCAL_BIN:$NIX_PATHS:$BASE_PATH"
   # 全体を比べて、重複も、足りないものも見つける
@@ -319,8 +319,6 @@ check_nvim() {
 
 # AGENTS.md に書いたコマンドの確認
 check_docs() {
-  is 'codex login --device-auth' \
-    "$(clean bash -c '. ~/.bashrc; codex login --help' 2>&1 | grep -c -- '--device-auth')" 1
   is 'claude auth login' \
     "$(clean bash -c '. ~/.bashrc; claude auth login --help' 2>&1 | grep -c -- 'Usage: claude auth login')" 1
 

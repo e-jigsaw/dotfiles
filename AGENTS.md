@@ -231,10 +231,10 @@ echo "$ZSH_VERSION"
 さらに別の Mac のターミナルで、非対話の SSH でコマンドが使えることを確認する。
 
 ```bash
-ssh garden 'command -v rg claude codex'
+ssh garden 'command -v rg claude'
 ```
 
-zsh のバージョンが出て、3 つとも `~/.nix-profile/bin/` の path が出たら、接続 A を閉じてよい。どちらかが失敗したら、接続 A を閉じずに、下の「困った時」を見る。
+zsh のバージョンが出て、2 つとも `~/.nix-profile/bin/` の path が出たら、接続 A を閉じてよい。どちらかが失敗したら、接続 A を閉じずに、下の「困った時」を見る。
 
 ### 4. ~/.gitconfig.local
 
@@ -248,13 +248,12 @@ cat > ~/.gitconfig.local << 'EOF'
 EOF
 ```
 
-### 5. Claude Code と Codex のログイン
+### 5. Claude Code のログイン
 
 garden で実行する。
 
 ```bash
 claude auth login
-codex login --device-auth
 ```
 
 ### 困った時
