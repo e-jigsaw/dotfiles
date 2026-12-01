@@ -7,7 +7,7 @@
 macOS (darwin) の dotfiles を GNU Stow と nix-darwin (Flakes) で管理するリポジトリ。
 
 - `darwin/`: macOS 固有の設定ファイル (`.zshrc`, `.gitconfig`, nix-darwin フレーク等)
-- `common/`: OS 非依存の共通設定 (`.jjconfig.toml` 等)
+- `common/`: OS 非依存の共通設定 (`dot-gitignore`)
 
 ## 設定の適用
 
@@ -65,7 +65,7 @@ label は `/etc/forgejo-runner/config.yaml` の `runner.labels` が使われる�
 
 ### バージョン管理
 
-Git と jujutsu (jj) を並行して使用。`.gitconfig` で GPG 署名が強制されている (`commit.gpgsign = true`)。`init.defaultBranch` は `m` だが、このリポジトリのデフォルトブランチは `main`。
+Git を使用。`.gitconfig` で GPG 署名が強制されている (`commit.gpgsign = true`)。`init.defaultBranch` は `m` だが、このリポジトリのデフォルトブランチは `main`。
 
 ## スタック
 
@@ -73,7 +73,7 @@ Git と jujutsu (jj) を並行して使用。`.gitconfig` で GPG 署名が強�
 - **プロンプト:** Starship
 - **ツールバージョン管理:** mise
 - **パッケージ管理:** Nix (nix-darwin) + Homebrew
-- **VCS:** git + jujutsu
+- **VCS:** git
 - **ランタイム:** Node.js (pnpm/bun), Go, Deno
 
 ## 設定スタイル

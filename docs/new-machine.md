@@ -116,7 +116,6 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/too
 
 ```bash
 which starship   # starship が使える
-which jj         # jujutsu が使える
 mise list        # ランタイム確認
 gpg --list-secret-keys  # GPG 鍵確認
 ```
