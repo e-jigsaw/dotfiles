@@ -104,25 +104,8 @@ export EDITOR=vi
 # Example aliases
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
-alias g="git"
-alias ga="git add"
-alias ggr="git gr"
-alias gs="git st"
+source "${${(%):-%x}:A:h:h}/files/zsh/aliases.zsh"
 alias -g @c="| pbcopy"
-alias -g @l="| less"
-alias p="pnpm"
-alias pr="pnpm run"
-alias pi="pnpm install"
-alias po="pnpm outdated"
-alias gsm="git switch m"
-alias gro="git rebase origin/m"
-alias b="bun"
-alias br="bun run"
-alias t="tmux"
-alias c="claude"
-alias mt="mise trust"
-alias cx="codex"
-tk() { tmux kill-session -t "$@" }
 
 # fzf
 if (( $+commands[fzf] )); then
