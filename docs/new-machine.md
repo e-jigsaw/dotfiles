@@ -136,7 +136,7 @@ curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix 
 
 ### 2. clone と最初の switch
 
-git と make は Debian に入っていないので、一時的に Nix で使う。HTTPS で clone する。
+git と make は Debian に入っていないので、最初の switch だけ `nix shell` で一時的に使う。HTTPS で clone する。
 
 ```bash
 nix shell nixpkgs#git nixpkgs#gnumake
@@ -147,7 +147,7 @@ make switch
 exit
 ```
 
-既存の `~/.bashrc` などは `*.before-hm` に退避される。以降の更新は同じ repo で `make update` (`linux/flake.lock` の更新) のあとに `make switch`。
+既存の `~/.bashrc` などは `*.before-hm` に退避される。git と make は switch で入る。以降の更新は同じ repo で、入った make を使って `make update` (`linux/flake.lock` の更新) のあとに `make switch`。
 
 ### 3. 新しいログインの確認
 

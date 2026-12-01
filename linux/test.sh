@@ -17,7 +17,7 @@ setup_root() {
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
   # git は Nix で入るものを使うので、ここでは入れない
-  apt-get install -y --no-install-recommends ca-certificates curl expect make xz-utils
+  apt-get install -y --no-install-recommends ca-certificates curl expect xz-utils
   useradd -m -s /bin/bash jigsaw
   install -d -o jigsaw -g jigsaw /nix
   mkdir -p /etc/nix
@@ -38,7 +38,9 @@ setup_switch() {
     echo "$MARK" >~/.bashrc
   fi
   PATH="$HOME/.nix-profile/bin:$PATH"
-  make switch
+  # docs/new-machine.md の最初の switch と同じ。git と make は Nix で一時的に使う
+  nix shell nixpkgs#git nixpkgs#gnumake --extra-experimental-features 'nix-command flakes' \
+    -c make switch
 }
 
 # ---- コンテナ: 確認 ----
@@ -126,12 +128,18 @@ check_backup() {
 }
 
 check_make() {
+  is 'make (前提: Debian にない)' "$(clean bash -c 'type -P make')" ''
   is 'make (前提: flakes が無効)' \
     "$(cat /etc/nix/nix.conf ~/.config/nix/nix.conf 2>/dev/null | grep -c experimental)" 0
-  local dry
-  dry=$(PATH="$NIX_PATHS:$BASE_PATH" make -n update 2>&1)
-  is 'make update: コマンド' "$(grep -c 'nix flake update --flake' <<<"$dry")" 1
-  is 'make update: linux の flake' "$(grep -c "$PWD/linux" <<<"$dry")" 1
+  is 'make は switch で入る' \
+    "$(clean bash -c '. ~/.bashrc; command -v make')" "$HOME/.nix-profile/bin/make"
+  is 'make -n update: コマンド' \
+    "$(clean bash -c '. ~/.bashrc; make -n update' | grep -c 'nix flake update --flake')" 1
+  is 'make -n update: linux の flake' \
+    "$(clean bash -c '. ~/.bashrc; make -n update' | grep -c "$PWD/linux")" 1
+  # 2 回目以降の switch は、入った make で行う
+  is '2 回目の make switch' \
+    "$(clean bash -c '. ~/.bashrc; cd ~/dotfiles && make switch >/dev/null 2>&1 && echo ok')" ok
 }
 
 check_noninteractive() {

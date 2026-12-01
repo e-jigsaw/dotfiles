@@ -9,6 +9,7 @@
     # git、fzf、zoxide、starship、mise は、下の module が入れる
     packages = [
       pkgs.gh
+      pkgs.gnumake
       pkgs.ripgrep
       pkgs.fd
       pkgs.jq
