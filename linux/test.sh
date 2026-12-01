@@ -42,7 +42,7 @@ setup_switch() {
     echo "$MARK" >~/.bashrc
   fi
   PATH="$HOME/.nix-profile/bin:$PATH"
-  # docs/new-machine.md の最初の switch と同じ。git と make は Nix で一時的に使う
+  # AGENTS.md の最初の switch と同じ。git と make は Nix で一時的に使う
   nix shell nixpkgs#git nixpkgs#gnumake --extra-experimental-features 'nix-command flakes' \
     -c make switch
 }
@@ -317,7 +317,7 @@ check_nvim() {
   is 'Neovim の出力' "$(clean bash -c '. ~/.bashrc; nvim --headless +qa' 2>&1)" ''
 }
 
-# docs/new-machine.md に書いたコマンドの確認
+# AGENTS.md に書いたコマンドの確認
 check_docs() {
   is 'codex login --device-auth' \
     "$(clean bash -c '. ~/.bashrc; codex login --help' 2>&1 | grep -c -- '--device-auth')" 1
