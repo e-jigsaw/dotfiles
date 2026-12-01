@@ -16,7 +16,6 @@
       pkgs.tmux
       pkgs.yazi
       pkgs.claude-code
-      pkgs.codex
       nvim
     ];
 
