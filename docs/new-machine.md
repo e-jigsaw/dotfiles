@@ -1,6 +1,6 @@
 # 新規マシンセットアップ
 
-新しい Mac を一から設定する手順。
+新しい Mac を一から設定する手順。Linux (garden) は末尾の「Linux (garden)」を見る。
 
 ## 1. Xcode Command Line Tools
 
@@ -119,3 +119,75 @@ which starship   # starship が使える
 mise list        # ランタイム確認
 gpg --list-secret-keys  # GPG 鍵確認
 ```
+
+## Linux (garden)
+
+garden は Debian 13 (x86_64) で、SSH だけで使う。Home Manager で設定する (flake は `linux/`)。前提: `o/garden` の `setup.sh` が成功していること (curl が入る)。
+
+**最初の switch が終わって、新しいログインを確認するまで、今の SSH 接続は閉じない。**
+
+### 1. Nix のインストール (Determinate Systems)
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
+```
+
+終わったら一度ログインし直す。それまで `nix` は PATH にない。
+
+### 2. clone と最初の switch
+
+git と make は Debian に入っていないので、一時的に Nix で使う。HTTPS で clone する。
+
+```bash
+nix shell nixpkgs#git nixpkgs#gnumake
+mkdir -p ~/dev/github.com/e-jigsaw
+git clone https://github.com/e-jigsaw/dotfiles.git ~/dev/github.com/e-jigsaw/dotfiles
+cd ~/dev/github.com/e-jigsaw/dotfiles
+make switch
+exit
+```
+
+既存の `~/.bashrc` などは `*.before-hm` に退避される。以降の更新は同じ repo で `make update` (`linux/flake.lock` の更新) のあとに `make switch`。
+
+### 3. 新しいログインの確認
+
+別の SSH 接続でログインし直し、次を実行する。
+
+```bash
+ssh garden 'command -v rg claude codex'
+```
+
+3 つとも `~/.nix-profile/bin/` の path が出て、ログインで zsh が起動したら、元の接続を閉じてよい。
+
+### 4. ~/.gitconfig.local
+
+名前、メールアドレス、署名の鍵は repo に入れず、ここに書く。
+
+```bash
+cat > ~/.gitconfig.local << 'EOF'
+[user]
+    name = <名前>
+    email = <メールアドレス>
+EOF
+```
+
+### 5. Claude Code と Codex のログイン
+
+```bash
+claude auth login
+codex login --device-auth
+```
+
+### 困った時
+
+bash から zsh への切り替えは、対話の端末で `bash` として起動した時だけ、zsh が 5 秒以内に起動できる時だけ行う。止めるには `NO_ZSH=1`。SSH なら `ssh -t garden NO_ZSH=1 bash -l`。`.zshrc` が終了したり止まったりする場合は、この切り替えでは防げない。
+
+前の世代に戻すには、一覧から戻したい世代の path (`(current)` は含めない) を見て、その `activate` を実行する。
+
+```bash
+cd ~/dev/github.com/e-jigsaw/dotfiles
+nix run ./linux#home-manager -- generations
+<一覧に出た path>/activate
+```
+
+最初の switch の前に戻すには、`*.before-hm` を元の名前に戻す。

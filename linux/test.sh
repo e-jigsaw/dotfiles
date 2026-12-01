@@ -17,15 +17,15 @@ setup_root() {
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
   # git は Nix で入るものを使うので、ここでは入れない
-  apt-get install -y --no-install-recommends ca-certificates curl expect xz-utils
+  apt-get install -y --no-install-recommends ca-certificates curl expect make xz-utils
   useradd -m -s /bin/bash jigsaw
   install -d -o jigsaw -g jigsaw /nix
   mkdir -p /etc/nix
-  # エミュレーション環境では sandbox と seccomp が動かない
+  # エミュレーション環境では sandbox と seccomp が動かない。
+  # flakes は有効にしない (Makefile が有効にすることを確認する)
   cat >/etc/nix/nix.conf <<'EOF'
 sandbox = false
 filter-syscalls = false
-experimental-features = nix-command flakes
 EOF
 }
 
@@ -38,7 +38,7 @@ setup_switch() {
     echo "$MARK" >~/.bashrc
   fi
   PATH="$HOME/.nix-profile/bin:$PATH"
-  nix run ./linux#home-manager -- switch -b before-hm --flake "./linux#jigsaw@garden"
+  make switch
 }
 
 # ---- コンテナ: 確認 ----
@@ -123,6 +123,15 @@ EOF
 
 check_backup() {
   is 'バックアップ' "$(cat ~/.bashrc.before-hm)" "$MARK"
+}
+
+check_make() {
+  is 'make (前提: flakes が無効)' \
+    "$(cat /etc/nix/nix.conf ~/.config/nix/nix.conf 2>/dev/null | grep -c experimental)" 0
+  local dry
+  dry=$(PATH="$NIX_PATHS:$BASE_PATH" make -n update 2>&1)
+  is 'make update: コマンド' "$(grep -c 'nix flake update --flake' <<<"$dry")" 1
+  is 'make update: linux の flake' "$(grep -c "$PWD/linux" <<<"$dry")" 1
 }
 
 check_noninteractive() {
@@ -225,6 +234,31 @@ check_nvim() {
   is 'Neovim の出力' "$(clean bash -c '. ~/.bashrc; nvim --headless +qa' 2>&1)" ''
 }
 
+# docs/new-machine.md に書いたコマンドの確認
+check_docs() {
+  is 'codex login --device-auth' \
+    "$(clean bash -c '. ~/.bashrc; codex login --help' 2>&1 | grep -c -- '--device-auth')" 1
+  is 'claude auth login' \
+    "$(clean bash -c '. ~/.bashrc; claude auth login --help' 2>&1 | grep -c -- 'Usage: claude auth login')" 1
+
+  # Nix を入れただけの状態で、git と make が使える
+  is 'nix shell (git, make)' \
+    "$(PATH="$NIX_PATHS:$BASE_PATH" nix shell nixpkgs#git nixpkgs#gnumake \
+      --extra-experimental-features 'nix-command flakes' \
+      -c bash -c 'command -v git make | sed "s|^/nix/store/[^/]*|STORE|"' 2>/dev/null)" \
+    $'STORE/bin/git\nSTORE/bin/make'
+
+  # 前の世代に戻す手順: 一覧から世代の path を取り、その activate を実行する
+  local gens
+  gens=$(PATH="$NIX_PATHS:$BASE_PATH" nix run ./linux#home-manager \
+    --extra-experimental-features 'nix-command flakes' -- generations 2>&1)
+  is 'home-manager generations' "$(grep -c -- ' id 1 -> /nix/store/' <<<"$gens")" 1
+  local gen
+  gen=$(sed -n 's/.* id 1 -> \([^ ]*\).*/\1/p' <<<"$gens")
+  is 'home-manager generations の activate' \
+    "$(test -x "$gen/activate" && echo ok || echo "$gens")" ok
+}
+
 # 環境を壊すので最後に行う
 check_broken_nix() {
   mv ~/.nix-profile ~/.nix-profile.off
@@ -247,6 +281,7 @@ check_all() {
   work=$(mktemp -d)
   write_pty_script
   check_backup
+  check_make
   check_noninteractive
   check_interactive
   check_interactive_script
@@ -256,6 +291,7 @@ check_all() {
   check_git
   check_starship
   check_nvim
+  check_docs
   check_broken_nix
   return "$failed"
 }

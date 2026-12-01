@@ -27,6 +27,21 @@ claude-skills:
 		echo "Linked claude skill: $$name"; \
 	done
 
+# Linux (garden) は Home Manager。flake は linux/ にある。
+# flakes が無効な Nix でも動くように、nix にも、home-manager が呼ぶ nix にも有効にする
+ifeq ($(shell uname),Linux)
+HM_FLAKE := $(DOTFILES)/linux
+NIX_FEATURES := nix-command flakes
+
+# nix flake inputs を更新 (linux/flake.lock 書き換え)
+update:
+	nix flake update --flake $(HM_FLAKE) --extra-experimental-features '$(NIX_FEATURES)'
+
+# Home Manager の設定を適用。flake.lock で固定した home-manager を使う。
+# 既存の dotfile は *.before-hm に退避する
+switch:
+	NIX_CONFIG='experimental-features = $(NIX_FEATURES)' nix run '$(HM_FLAKE)#home-manager' --extra-experimental-features '$(NIX_FEATURES)' -- switch -b before-hm --flake '$(HM_FLAKE)#jigsaw@garden'
+else
 # nix flake inputs を更新 (flake.lock 書き換え)
 update:
 	nix flake update --flake $(NIX_DARWIN)
@@ -48,3 +63,4 @@ switch:
 	fi; \
 	echo "switching to $$host..."; \
 	sudo darwin-rebuild switch --flake "$(NIX_DARWIN)#$$host"
+endif
