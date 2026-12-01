@@ -5,29 +5,8 @@
     excludesfile = ~/.gitignore
 	editor = vi
 
-[alias]
-    gr = log --graph --date-order -C -M --pretty=format:\"<%h> %ad [%an] %Cgreen%d%Creset %s\" --all --date=short
-    st = status --branch --short
-    df = diff
-    dfc = diff --cached
-    dfs = diff --staged
-    dfw = diff --color-words
-    co = checkout
-    last = show -1 HEAD --stat -p
-    me = log --author=jigsaw
-    ci = commit
-    b = branch
-    log = log --decorate
-    l = log --decorate
-    fix = commit --amend
-    pl = pull
-    ps = push
-    sb = submodule
-    cp = cherry-pick
-    unstage = reset
-    re = rebase
-    fe = fetch
-    s = switch
+[include]
+    path = ~/dev/github.com/e-jigsaw/dotfiles/files/git/aliases
 
 [ghq]
 	root = /Users/jigsaw/dev
