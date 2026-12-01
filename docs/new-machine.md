@@ -153,14 +153,36 @@ clone が成功してから、続けて実行する。
 cd ~/dev/github.com/e-jigsaw/dotfiles && nix shell nixpkgs#git nixpkgs#gnumake --extra-experimental-features 'nix-command flakes' -c make switch
 ```
 
-既存の `~/.bashrc` などは `*.before-hm` に退避される。git と make は switch で入る。以降の更新は同じ repo で、入った make を使って `make update` (`linux/flake.lock` の更新) のあとに `make switch`。
+既存の `~/.bashrc` などは `*.before-hm` に退避される。git と make は switch で入る。以降は、garden の同じ repo で、入った git と make を使う。
+
+repo の変更を適用する:
+
+```bash
+cd ~/dev/github.com/e-jigsaw/dotfiles
+git pull && make switch
+```
+
+lock を更新する:
+
+```bash
+cd ~/dev/github.com/e-jigsaw/dotfiles
+make update && make switch
+```
+
+`make update` は `linux/flake.lock` を書き換える。次の `git pull` の前に、`git commit -m 'chore: update linux flake.lock' linux/flake.lock` で commit するか、`git restore linux/flake.lock` で元に戻す。commit には、手順 4 の名前とメールアドレスが要る。commit した後は、`git pull` の代わりに `git pull --rebase` を使う (repo にも新しい commit があると、`git pull` は止まる)。元に戻した時は、次の `make switch` で前の lock のバージョンに戻る。
 
 ### 3. 新しいログインの確認
 
-Mac の新しいターミナルで、`ssh garden` を実行し、zsh が起動することを確認する。
+Mac の新しいターミナルで、新しい接続を開く。
 
 ```bash
 ssh garden
+```
+
+その接続で次を実行し、zsh のバージョンが出ることを確認する。空なら zsh ではないので、失敗。プロンプトだけでは、zsh かどうか分からない。
+
+```bash
+echo "$ZSH_VERSION"
 ```
 
 さらに別の Mac のターミナルで、非対話の SSH でコマンドが使えることを確認する。
@@ -169,7 +191,7 @@ ssh garden
 ssh garden 'command -v rg claude codex'
 ```
 
-3 つとも `~/.nix-profile/bin/` の path が出たら、接続 A を閉じてよい。どちらかが失敗したら、接続 A を閉じずに、下の「困った時」を見る。
+zsh のバージョンが出て、3 つとも `~/.nix-profile/bin/` の path が出たら、接続 A を閉じてよい。どちらかが失敗したら、接続 A を閉じずに、下の「困った時」を見る。
 
 ### 4. ~/.gitconfig.local
 
@@ -203,5 +225,13 @@ cd ~/dev/github.com/e-jigsaw/dotfiles
 nix run ./linux#home-manager -- generations
 <一覧に出た path>/activate
 ```
+
+`nix run` は、必要なものをダウンロードすることがある。ネットワークが使えない時は、次の一覧でも path (`->` の右側) が分かる。この場所は、Nix の設定によって変わることがある。
+
+```bash
+ls -l ~/.local/state/nix/profiles/home-manager-*-link
+```
+
+switch は、置き換えるファイルが既にあり、その `.before-hm` もあると、上書きせずに止まる。2 つのファイルを比べて、古い `.before-hm` を別の場所に移してから、もう一度 switch する。
 
 最初の switch の前に戻すには、`*.before-hm` を元の名前に戻す。
