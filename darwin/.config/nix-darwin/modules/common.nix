@@ -15,7 +15,6 @@
     go
     kubernetes-helm
     imagemagick
-    jujutsu
     jq
     mysql84
     oh-my-zsh
