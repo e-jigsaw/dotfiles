@@ -9,7 +9,11 @@ set -euo pipefail
 readonly NIX_VERSION=2.36.0
 readonly MARK='# garden-hm-test: 元の .bashrc'
 readonly BASE_PATH=/usr/local/bin:/usr/bin:/bin
+# ログインシェルでは、Debian の /etc/profile が PATH をこの値にする
+readonly LOGIN_PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
 readonly NIX_PATHS=/home/jigsaw/.nix-profile/bin:/nix/var/nix/profiles/default/bin
+readonly LOCAL_BIN=/home/jigsaw/.local/bin
+readonly MISE_SHIMS=/home/jigsaw/.local/share/mise/shims
 
 # ---- コンテナ: root での準備 ----
 
@@ -149,14 +153,73 @@ check_noninteractive() {
     "$(clean bash -c '. ~/.bashrc; command -v rg claude codex')" \
     "$(printf "$HOME/.nix-profile/bin/%s\n" rg claude codex)"
   is '非対話の PATH は重複しない' \
-    "$(clean bash -c '. ~/.bashrc; . ~/.bashrc; echo "$PATH"')" "$NIX_PATHS:$BASE_PATH"
+    "$(clean bash -c '. ~/.bashrc; . ~/.bashrc; echo "$PATH"')" "$LOCAL_BIN:$NIX_PATHS:$BASE_PATH"
+  # 全体を比べて、重複も、足りないものも見つける
   is '対話の PATH は重複しない' \
-    "$(clean bash -lic 'echo "$PATH"' 2>/dev/null | tr : '\n' | sort | uniq -c | awk '$1 > 1')" ''
+    "$(clean bash -ic 'echo "$PATH"' 2>/dev/null)" "$LOCAL_BIN:$NIX_PATHS:$BASE_PATH"
+  is '対話の PATH は重複しない (ログインシェル)' \
+    "$(clean bash -lic 'echo "$PATH"' 2>/dev/null)" "$LOCAL_BIN:$NIX_PATHS:$LOGIN_PATH"
   is '非対話の出力' "$(clean bash -c '. ~/.bashrc' 2>&1)" ''
   is '非対話の終了コード (&&)' \
     "$(clean bash -c '. ~/.bashrc && echo reached' 2>&1; echo "exit=$?")" $'reached\nexit=0'
   is '非対話の終了コード (set -e)' \
     "$(clean bash -ec '. ~/.bashrc; echo reached' 2>&1; echo "exit=$?")" $'reached\nexit=0'
+}
+
+# 未定義の変数を参照すると、後のコマンドが何も出さずに実行されなくなる
+check_nounset() {
+  is '非対話の終了コード (set -eu)' \
+    "$(clean bash -euc '. ~/.bashrc; echo reached' 2>&1; echo "exit=$?")" $'reached\nexit=0'
+  # bash は、起動した時に TERM がなければ dumb にするので、中で消す
+  is '非対話の終了コード (set -eu、TERM なし)' \
+    "$(clean bash -euc 'unset TERM; . ~/.bashrc; echo reached' 2>&1; echo "exit=$?")" \
+    $'reached\nexit=0'
+  is 'ログインシェル (set -u)' \
+    "$(clean bash -luc 'command -v rg' 2>&1)" "$HOME/.nix-profile/bin/rg"
+  is 'ログインシェル (set -u、TERM なし)' \
+    "$(clean env -u TERM bash -luc 'command -v rg' 2>&1)" "$HOME/.nix-profile/bin/rg"
+}
+
+check_path_order() {
+  local rex="$work/rex" proj="$work/proj"
+  install -D -m 755 /dev/null "$LOCAL_BIN/rex"
+  install -D -m 755 /dev/null "$rex/rex"
+  install -D -m 755 /dev/null "$proj/gh"
+  # 先頭以外に REX_BIN_DIR がある PATH と、.bashrc を読んだ後の PATH
+  local path="$proj:$NIX_PATHS:$rex:$LOCAL_BIN:$BASE_PATH"
+  local ordered="$proj:$NIX_PATHS:$LOCAL_BIN:$BASE_PATH"
+
+  is '~/.local/bin (bash -lc)' "$(clean bash -lc 'command -v rex')" "$LOCAL_BIN/rex"
+  is 'REX_BIN_DIR を優先 (bash -lc)' \
+    "$(clean env REX_BIN_DIR="$rex" bash -lc 'command -v rex')" "$rex/rex"
+  is '空の REX_BIN_DIR は足さない' \
+    "$(clean env REX_BIN_DIR= bash -c '. ~/.bashrc; echo "$PATH"')" \
+    "$LOCAL_BIN:$NIX_PATHS:$BASE_PATH"
+  is 'PATH の順番' \
+    "$(clean env REX_BIN_DIR="$rex" PATH="$path" bash -c '. ~/.bashrc; echo "$PATH"')" \
+    "$rex:$ordered"
+
+  # zsh でも同じ順番になる。違いは、REX_BIN_DIR の次に入る mise のディレクトリだけ。
+  # 切り替わるように入力で渡し、mise がプロンプトと cd で PATH を変えた後に確認する
+  is 'zsh の PATH (前提: ログインで切り替わる)' \
+    "$(in_pty "cd /; print -r -- \$PATH >$work/path-login" env REX_BIN_DIR="$rex" bash -l)" \
+    'zsh|zsh -l / zsh|zsh -l / done'
+  is 'zsh の PATH (ログインシェル)' \
+    "$(cat "$work/path-login")" "$rex:$MISE_SHIMS:$LOCAL_BIN:$NIX_PATHS:$LOGIN_PATH"
+  is 'zsh の PATH (前提: 切り替わる)' \
+    "$(in_pty "cd /; print -r -- \$PATH >$work/path" env REX_BIN_DIR="$rex" PATH="$path" bash)" \
+    'zsh|zsh / zsh|zsh / done'
+  is 'zsh の PATH の順番' "$(cat "$work/path")" "$rex:$MISE_SHIMS:$ordered"
+
+  # Nix より前にあるプロジェクトのコマンドを、そのまま優先する
+  is 'PATH の先頭のコマンドを優先' \
+    "$(clean env PATH="$proj:$NIX_PATHS:$BASE_PATH" bash -c '. ~/.bashrc; command -v gh')" \
+    "$proj/gh"
+  is 'PATH の先頭のコマンドを優先 (bash -ic)' \
+    "$(clean env PATH="$proj:$NIX_PATHS:$BASE_PATH" bash -ic 'command -v gh' 2>/dev/null)" \
+    "$proj/gh"
+  is '変数と関数を残さない (bash -ic)' \
+    "$(clean bash -ic 'compgen -v __hm_; compgen -A function __hm_; echo end' 2>/dev/null)" end
 }
 
 check_interactive() {
@@ -165,6 +228,7 @@ check_interactive() {
     "$(in_pty '' bash -c 'exec -a -bash bash')" 'zsh|zsh -l / done'
   is '対話 (/bin/bash -l)' "$(in_pty '' /bin/bash -l)" 'zsh|zsh -l / done'
   is '対話 (ログインシェルではない)' "$(in_pty '' bash)" 'zsh|zsh / done'
+  is '対話 (bash --login -i)' "$(in_pty '' bash --login -i)" 'zsh|zsh -l / done'
   is 'NO_ZSH=1' "$(in_pty '' env NO_ZSH=1 bash -l)" 'bash|bash -l / done'
   # 続けて exit しておくと、最後の exit 1 回で両方のシェルが終わる
   is '入れ子の bash' "$(in_pty 'bash; exit' bash -l)" 'zsh|zsh -l / bash|bash / done'
@@ -182,6 +246,17 @@ EOF
   is 'bash -i スクリプト' "$(in_pty - bash -i "$script")" 'bash|0:: / done'
   is 'bash -i スクリプト (引数あり)' \
     "$(in_pty - bash -i "$script" 'a b' c)" 'bash|2:a b:c / done'
+  # 引数がなく、$0 も普通の起動と同じになるスクリプト
+  install -D "$script" "$work/named/bash"
+  is 'bash -i スクリプト (名前が bash)' \
+    "$(in_pty - env -C "$work/named" bash -i bash)" 'bash|0:: / done'
+  # 途中で .bashrc を読む rcfile を、最後まで実行する
+  cat >"$work/rcfile" <<'EOF'
+. ~/.bashrc
+printf '<%s|%s>\n' "$(cat /proc/$$/comm)" RC-CONTINUED
+exit
+EOF
+  is 'bash --rcfile' "$(in_pty - bash --rcfile "$work/rcfile")" 'bash|RC-CONTINUED / done'
   is 'bash -s (引数あり)' "$(in_pty '' bash -s a)" 'bash|bash -s a / done'
 
   is 'bash -i に pipe' \
@@ -291,6 +366,8 @@ check_all() {
   check_backup
   check_make
   check_noninteractive
+  check_nounset
+  check_path_order
   check_interactive
   check_interactive_script
   check_broken_zsh '壊れた zsh' 'exit 1'
