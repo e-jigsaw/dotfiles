@@ -106,6 +106,7 @@ export EDITOR=vi
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 source "${${(%):-%x}:A:h:h}/files/zsh/aliases.zsh"
 alias -g @c="| pbcopy"
+alias agy='GIT_CONFIG_GLOBAL=$HOME/.gitconfig.gemini agy'
 
 # fzf
 if (( $+commands[fzf] )); then
@@ -138,7 +139,6 @@ export PATH="/Users/jigsaw/.antigravity/antigravity/bin:$PATH"
 
 eval "$(mise activate zsh)"
 
-# starship: jigsaw / JigsawStudio の時は user / host の bg を差し替えた config を使う
 () {
   local src=$HOME/.config/starship.toml
   local -a expr
@@ -155,9 +155,7 @@ eval "$(mise activate zsh)"
 
 eval "$(starship init zsh)"
 
-# Go: go install の配置先
 export PATH="$HOME/go/bin:$PATH"
-
 export PATH="$HOME/.local/bin:$PATH"
 
 tau() {
@@ -166,7 +164,6 @@ tau() {
     command tau "$@"
 }
 
-# iris: optional shell settings managed in jigsaw-sandbox
 if [[ -f "$HOME/dev/jigsaw-sandbox/shell/iris.zsh" ]]; then
   source "$HOME/dev/jigsaw-sandbox/shell/iris.zsh"
 fi
@@ -180,18 +177,13 @@ fpath=(~/.grok/completions/zsh $fpath)
 autoload -Uz compinit && compinit -C
 # <<< grok installer <<<
 
-# zoxide: compdef で z の補完を登録するので、最後の compinit より後に置く
 eval "$(zoxide init zsh)"
-
-# kimi-code
-export PATH="/Users/jigsaw/.kimi-code/bin:$PATH"
 
 # rexurrect: record each Rex block's last command
 if [ -f /opt/homebrew/share/rexurrect/rexurrect.plugin.zsh ]; then
     source /opt/homebrew/share/rexurrect/rexurrect.plugin.zsh
 fi
 
-# Rex: put the server's rex first on PATH (keep this at the end)
 if [ -n "$REX_BIN_DIR" ]; then
     export PATH="$REX_BIN_DIR:$PATH"
 fi
