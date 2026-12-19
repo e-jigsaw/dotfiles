@@ -290,6 +290,8 @@ switch は、置き換えるファイルが既にあり、その `.before-hm` �
 
 パッケージは Nix (`configuration.nix` の `environment.systemPackages`) と Homebrew Casks の両方で管理している。
 
+codex は `modules/common.nix` で入れる。mise の node に `npm i -g @openai/codex` で入れると、mise の shim が Nix 版より PATH で先に来て隠してしまうので、npm では入れない。
+
 `JigsawMini` は セルフホストの Forgejo の Actions runner を常駐させている (`modules/forgejo-runner.nix`)。専用ユーザ `forgejo-runner` の launchd daemon で、label は `mini`。job は container 無しで mini の上で直接走る。
 
 Forgejo への接続情報 (URL、UUID、token) は repo に置かず、mini の `/var/lib/forgejo-runner/connection.yaml` に手で書く。daemon は起動時に `/etc/forgejo-runner/config.yaml` とこのファイルを繋げて設定にする。ファイルが無い間は起動せず待つ。

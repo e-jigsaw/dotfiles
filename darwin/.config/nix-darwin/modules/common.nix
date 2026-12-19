@@ -3,6 +3,7 @@
     git
     ripgrep
     fastfetch
+    codex
     starship
     ffmpeg
     fzf
