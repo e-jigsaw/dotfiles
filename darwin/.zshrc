@@ -16,16 +16,6 @@ WORDCHARS=''
 export PAGER=less
 export LESS=-R
 
-# 入力済みの文字列で始まる履歴を上下キーでたどる
-autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
-zle -N up-line-or-beginning-search
-zle -N down-line-or-beginning-search
-bindkey '^[[A' up-line-or-beginning-search
-bindkey '^[OA' up-line-or-beginning-search
-bindkey '^[[B' down-line-or-beginning-search
-bindkey '^[OB' down-line-or-beginning-search
-bindkey '^[[3~' delete-char
-
 # 現在のディレクトリをターミナルに伝える (OSC 7)
 autoload -Uz add-zsh-hook
 _report_cwd() {
