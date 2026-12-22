@@ -18,7 +18,6 @@
     imagemagick
     jq
     mysql84
-    oh-my-zsh
     pinentry_mac
     rustc
     cargo
@@ -30,14 +29,16 @@
     unar
     wget
     awscli2
+    carapace
     poppler-utils
     yazi
     zoxide
+    zsh-fzf-tab
   ];
 
-  # oh-my-zsh は share/oh-my-zsh 配下のみ持つので pathsToLink に足さないと
+  # zsh-fzf-tab は share/fzf-tab 配下のみ持つので pathsToLink に足さないと
   # systemPackages に入れても /run/current-system/sw に展開されない
-  environment.pathsToLink = [ "/share/oh-my-zsh" ];
+  environment.pathsToLink = [ "/share/fzf-tab" ];
 
   nix.settings.experimental-features = "nix-command flakes";
 
