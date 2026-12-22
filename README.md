@@ -8,7 +8,6 @@
 | ----- | ----------- |
 | g     | git         |
 | gs    | git status  |
-| ggr   | git graph   |
 | la    | ls -al      |
 | @l    | pipe less   |
 | @p    | pipe peco   |
