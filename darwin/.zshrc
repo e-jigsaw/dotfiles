@@ -4,6 +4,8 @@
 # 履歴。/etc/zshrc (nix-darwin) は 2000 件に絞るので、上書きする
 HISTSIZE=50000
 SAVEHIST=10000
+# 実行した時刻も残す。無いと、履歴ファイルを書き直す時に、古い記録の時刻も消える
+setopt extended_history
 
 # 貼り付けたコマンドの # をコメントとして扱う
 setopt interactivecomments
