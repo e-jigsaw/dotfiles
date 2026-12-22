@@ -147,14 +147,6 @@ ssh-keygen -t ed25519 -C "m@jgs.me"
 cat ~/.ssh/id_ed25519.pub  # GitHub に登録
 ```
 
-### 9. zsh の初期設定
-
-`.zshrc` で Oh My Zsh を使っているため、初回起動時に自動インストールされる。されない場合は手動でインストール:
-
-```bash
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-```
-
 ### 完了確認
 
 ```bash
@@ -323,7 +315,7 @@ Git を使用。`.gitconfig` で GPG 署名が強制されている (`commit.gpg
 
 ## スタック
 
-- **Shell:** zsh + Oh My Zsh (theme: fino-time)
+- **Shell:** zsh (補完は carapace + fzf-tab)。Linux は Oh My Zsh を使う
 - **プロンプト:** Starship
 - **ツールバージョン管理:** mise
 - **パッケージ管理:** Nix (nix-darwin / Home Manager) + Homebrew

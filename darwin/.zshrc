@@ -1,87 +1,29 @@
 # If you come from bash you might have to change your $PATH.
 # export PATH=$HOME/bin:/usr/local/bin:$PATH
 
-# Path to your oh-my-zsh installation.
-# nix-darwin (systemPackages の oh-my-zsh) で管理。手動 ~/.oh-my-zsh が在ればそちらを優先。
-if [ -d "$HOME/.oh-my-zsh" ]; then
-  export ZSH="$HOME/.oh-my-zsh"
-else
-  export ZSH="/run/current-system/sw/share/oh-my-zsh"
-fi
-# store パスは read-only なので自動更新を無効化し、cache は書き込み可能な場所へ逃がす
-export DISABLE_AUTO_UPDATE=true
-export ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/oh-my-zsh"
-[ -d "$ZSH_CACHE_DIR" ] || mkdir -p "$ZSH_CACHE_DIR"
+# 履歴。/etc/zshrc (nix-darwin) は 2000 件に絞るので、上書きする
+HISTSIZE=50000
+SAVEHIST=10000
 
-# Set name of the theme to load --- if set to "random", it will
-# load a random theme each time oh-my-zsh is loaded, in which case,
-# to know which specific one was loaded, run: echo $RANDOM_THEME
-# See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
-ZSH_THEME="fino-time"
+# 貼り付けたコマンドの # をコメントとして扱う
+setopt interactivecomments
+# !! などは、展開した結果を見てから実行する
+setopt hist_verify
 
-# Set list of themes to pick from when loading at random
-# Setting this variable when ZSH_THEME=random will cause zsh to load
-# a theme from this variable instead of looking in $ZSH/themes/
-# If set to an empty array, this variable will have no effect.
-# ZSH_THEME_RANDOM_CANDIDATES=( "robbyrussell" "agnoster" )
+# / や - を単語の区切りにする (Ctrl-W など)
+WORDCHARS=''
 
-# Uncomment the following line to use case-sensitive completion.
-# CASE_SENSITIVE="true"
+export PAGER=less
+export LESS=-R
 
-# Uncomment the following line to use hyphen-insensitive completion.
-# Case-sensitive completion must be off. _ and - will be interchangeable.
-# HYPHEN_INSENSITIVE="true"
-
-# Uncomment one of the following lines to change the auto-update behavior
-# zstyle ':omz:update' mode disabled  # disable automatic updates
-# zstyle ':omz:update' mode auto      # update automatically without asking
-# zstyle ':omz:update' mode reminder  # just remind me to update when it's time
-
-# Uncomment the following line to change how often to auto-update (in days).
-# zstyle ':omz:update' frequency 13
-
-# Uncomment the following line if pasting URLs and other text is messed up.
-# DISABLE_MAGIC_FUNCTIONS="true"
-
-# Uncomment the following line to disable colors in ls.
-# DISABLE_LS_COLORS="true"
-
-# Uncomment the following line to disable auto-setting terminal title.
-# DISABLE_AUTO_TITLE="true"
-
-# Uncomment the following line to enable command auto-correction.
-# ENABLE_CORRECTION="true"
-
-# Uncomment the following line to display red dots whilst waiting for completion.
-# You can also set it to another string to have that shown instead of the default red dots.
-# e.g. COMPLETION_WAITING_DOTS="%F{yellow}waiting...%f"
-# Caution: this setting can cause issues with multiline prompts in zsh < 5.7.1 (see #5765)
-# COMPLETION_WAITING_DOTS="true"
-
-# Uncomment the following line if you want to disable marking untracked files
-# under VCS as dirty. This makes repository status check for large repositories
-# much, much faster.
-# DISABLE_UNTRACKED_FILES_DIRTY="true"
-
-# Uncomment the following line if you want to change the command execution time
-# stamp shown in the history command output.
-# You can set one of the optional three formats:
-# "mm/dd/yyyy"|"dd.mm.yyyy"|"yyyy-mm-dd"
-# or set a custom format using the strftime function format specifications,
-# see 'man strftime' for details.
-# HIST_STAMPS="mm/dd/yyyy"
-
-# Would you like to use another custom folder than $ZSH/custom?
-# ZSH_CUSTOM=/path/to/new-custom-folder
-
-# Which plugins would you like to load?
-# Standard plugins can be found in $ZSH/plugins/
-# Custom plugins may be added to $ZSH_CUSTOM/plugins/
-# Example format: plugins=(rails git textmate ruby lighthouse)
-# Add wisely, as too many plugins slow down shell startup.
-plugins=(git)
-
-source $ZSH/oh-my-zsh.sh
+# 現在のディレクトリをターミナルに伝える (OSC 7)
+autoload -Uz add-zsh-hook
+_report_cwd() {
+  setopt localoptions extendedglob nomultibyte
+  local match mbegin mend
+  printf '\e]7;file://%s%s\e\\' "$HOST" "${PWD//(#m)[^a-zA-Z0-9\/_.~-]/%${(l:2::0:)$(([##16]#MATCH))}}"
+}
+add-zsh-hook precmd _report_cwd
 
 # User configuration
 
@@ -96,22 +38,9 @@ export EDITOR=vi
 # Compilation flags
 # export ARCHFLAGS="-arch x86_64"
 
-# Set personal aliases, overriding those provided by oh-my-zsh libs,
-# plugins, and themes. Aliases can be placed here, though oh-my-zsh
-# users are encouraged to define aliases within the ZSH_CUSTOM folder.
-# For a full list of active aliases, run `alias`.
-#
-# Example aliases
-# alias zshconfig="mate ~/.zshrc"
-# alias ohmyzsh="mate ~/.oh-my-zsh"
 source "${${(%):-%x}:A:h:h}/files/zsh/aliases.zsh"
 alias -g @c="| pbcopy"
 alias agy='GIT_CONFIG_GLOBAL=$HOME/.gitconfig.gemini agy'
-
-# fzf
-if (( $+commands[fzf] )); then
-  source <(fzf --zsh)
-fi
 
 export GPG_TTY=$(tty)
 
@@ -174,8 +103,25 @@ export PATH="/Users/jigsaw/.local/bin:$PATH"
 # >>> grok installer >>>
 export PATH="$HOME/.grok/bin:$PATH"
 fpath=(~/.grok/completions/zsh $fpath)
-autoload -Uz compinit && compinit -C
 # <<< grok installer <<<
+
+# 補完。fpath を足し終えてから読む。compinit、carapace、fzf-tab、fzf の順番を変えない
+# /etc/zshrc の compinit とは fpath が違うので、dump を分ける
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+autoload -Uz compinit && compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
+zstyle ':completion:*' menu no
+zstyle ':completion:*:descriptions' format '[%d]'
+if (( $+commands[carapace] )); then
+  export CARAPACE_MATCH=1  # 大文字小文字を区別しない
+  source <(carapace _carapace zsh)
+fi
+if (( $+commands[fzf] )); then
+  if [[ -f /run/current-system/sw/share/fzf-tab/fzf-tab.plugin.zsh ]]; then
+    source /run/current-system/sw/share/fzf-tab/fzf-tab.plugin.zsh
+  fi
+  source <(fzf --zsh)
+fi
 
 eval "$(zoxide init zsh)"
 
