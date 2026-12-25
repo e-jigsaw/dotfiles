@@ -307,7 +307,7 @@ label は `/etc/forgejo-runner/config.yaml` の `runner.labels` が使われる�
 
 ### 共有の alias
 
-`files/zsh/aliases.zsh` と `files/git/aliases` は Mac と Linux で共有する。`darwin/.zshrc` は自分のシンボリックリンクをたどって `aliases.zsh` を読み、`darwin/.gitconfig` は `~/dev/github.com/e-jigsaw/dotfiles/files/git/aliases` を include する。そのため Mac では、repo を `~/dev/github.com/e-jigsaw/dotfiles` に置く必要がある。
+`files/zsh/aliases.zsh` と `files/git/aliases` は Mac と Linux で共有する。`darwin/.zshrc` は自分のシンボリックリンクをたどって `aliases.zsh` を読む。`darwin/.gitconfig` は `~/.gitconfig.aliases` を include する。`darwin/.gitconfig.aliases` は `../files/git/aliases` への相対リンクなので、Mac では repo の配置先を問わない。既存の Mac でも変更を取り込んだら一度 `stow -v -t ~ darwin` を実行する。
 
 ### バージョン管理
 

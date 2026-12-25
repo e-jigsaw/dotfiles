@@ -6,7 +6,7 @@
 	editor = vi
 
 [include]
-    path = ~/dev/github.com/e-jigsaw/dotfiles/files/git/aliases
+    path = ~/.gitconfig.aliases
 
 [ghq]
 	root = /Users/jigsaw/dev
