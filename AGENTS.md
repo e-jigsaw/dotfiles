@@ -9,7 +9,7 @@ macOS (darwin) の dotfiles を GNU Stow と nix-darwin (Flakes) で管理する
 - `darwin/`: macOS 固有の設定ファイル (`.zshrc`, `.gitconfig`, nix-darwin フレーク等)
 - `common/`: OS 非依存の共通設定 (`dot-gitignore`)
 - `files/`: Mac と Linux が共有する設定 (`zsh/aliases.zsh`, `git/aliases`)
-- `linux/`: garden (Debian, x86_64) の Home Manager フレークとそのテスト
+- `linux/`: garden (Debian, x86_64) の Home Manager フレークとそのテスト。秘密と SSH の設定は `secrets.nix`
 
 ## 設定の適用
 
@@ -247,6 +247,21 @@ garden で実行する。
 ```bash
 claude auth login
 ```
+
+### 6. 秘密と SSH
+
+`linux/secrets.nix` が、sops-nix で秘密を復号して `~/.config/sops-nix/secrets/` に置く (0600、実体は `/run/user` の下)。**この repo は公開なので、秘密は暗号化したものも入れない。** 書くのは、名前と置き場所だけ。
+
+次の 2 つは repo の外にある。作り方、送り方、差し替え方は `o/garden` の AGENTS.md の「秘密」。
+
+- `~/.config/sops/garden.yaml`: 暗号化した秘密
+- `~/.config/sops/age/keys.txt`: garden の age の鍵
+
+どちらかがない間は、`make switch` は「秘密は置かない」と出して成功する。両方あるのに復号できない時は、他の設定を全部適用した後で、`make switch` が失敗する。前の秘密は残る。
+
+`~/.ssh/config` も Home Manager が管理する。`git.jgs.me` は、ポートと bot の鍵を指定し、repo に書いたホスト鍵だけを信用する。手で足す設定は `~/.ssh/config.local` に書く。
+
+node 24 と bun は、repo に `mise.toml` がない時の既定として Nix で入れる。非対話の SSH でも使える。
 
 ### 困った時
 

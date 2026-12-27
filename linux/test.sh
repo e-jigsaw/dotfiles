@@ -14,6 +14,7 @@ readonly LOGIN_PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
 readonly NIX_PATHS=/home/jigsaw/.nix-profile/bin:/nix/var/nix/profiles/default/bin
 readonly LOCAL_BIN=/home/jigsaw/.local/bin
 readonly MISE_SHIMS=/home/jigsaw/.local/share/mise/shims
+readonly SECRET=/home/jigsaw/.config/sops-nix/secrets/forgejo_ssh_key
 
 # ---- コンテナ: root での準備 ----
 
@@ -21,7 +22,7 @@ setup_root() {
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
   # git は Nix で入るものを使うので、ここでは入れない
-  apt-get install -y --no-install-recommends ca-certificates curl expect xz-utils
+  apt-get install -y --no-install-recommends ca-certificates curl expect openssh-client xz-utils
   useradd -m -s /bin/bash jigsaw
   install -d -o jigsaw -g jigsaw /nix
   mkdir -p /etc/nix
@@ -317,6 +318,59 @@ check_nvim() {
   is 'Neovim の出力' "$(clean bash -c '. ~/.bashrc; nvim --headless +qa' 2>&1)" ''
 }
 
+check_runtimes() {
+  is '非対話の node と bun' "$(clean bash -c '. ~/.bashrc; command -v node bun')" \
+    "$(printf "$HOME/.nix-profile/bin/%s\n" node bun)"
+  is 'node のバージョン' "$(clean bash -c '. ~/.bashrc; node -p "process.versions.node.split(\".\")[0]"')" 24
+}
+
+check_ssh() {
+  local conf hosts
+  conf=$(clean ssh -G git.jgs.me 2>&1)
+  hosts=$(sed -n 's/^globalknownhostsfile //p' <<<"$conf")
+  is 'ssh: 接続先' "$(grep -E '^(user|port|identitiesonly|stricthostkeychecking) ' <<<"$conf" | sort)" \
+    $'identitiesonly yes\nport 2222\nstricthostkeychecking true\nuser git'
+  is 'ssh: 鍵' "$(sed -n 's/^identityfile //p' <<<"$conf")" "$SECRET"
+  is 'ssh: ホスト鍵' "$(ssh-keygen -F '[git.jgs.me]:2222' -f "$hosts" 2>&1 | grep -c ' ssh-ed25519 ')" 1
+  is 'ssh: 他のホストには使わない' "$(clean ssh -G example.com | grep -cE '^port 2222|sops-nix')" 0
+}
+
+# コンテナでは systemd の user manager が動かないので、unit のコマンドを直接実行する
+check_secrets() {
+  local dir=~/.config/sops unit=~/.config/systemd/user/sops-nix.service
+  is '秘密がない (前提)' "$(ls -d "$dir" "$SECRET" 2>/dev/null)" ''
+  is '秘密がない: unit は動かない' "$(sed -n 's/^ConditionPathExists=//p' "$unit" | sort)" \
+    "$dir/age/keys.txt"$'\n'"$dir/garden.yaml"
+  is '秘密がない: make switch' \
+    "$(clean bash -c '. ~/.bashrc; cd ~/dotfiles && make switch 2>&1 | grep -c "秘密は置かない"')" 1
+
+  # 使い捨ての鍵で、AGENTS.md と同じ形のファイルを作る
+  install -d -m 700 "$dir" "$dir/age"
+  clean bash -c '. ~/.bashrc; age-keygen -o ~/.config/sops/age/keys.txt' 2>/dev/null
+  ssh-keygen -q -t ed25519 -N '' -C test -f "$work/bot"
+  { echo 'forgejo_ssh_key: |'; sed 's/^/  /' "$work/bot"; } >"$work/garden.yaml"
+  PATH="$NIX_PATHS:$BASE_PATH" nix shell --inputs-from ./linux nixpkgs#sops \
+    --extra-experimental-features 'nix-command flakes' -c sops encrypt \
+    --age "$("$HOME/.nix-profile/bin/age-keygen" -y "$dir/age/keys.txt")" "$work/garden.yaml" \
+    >"$dir/garden.yaml" 2>"$work/sops.log" || cat "$work/sops.log"
+  is '秘密 (前提: 暗号化されている)' "$(grep -c '^forgejo_ssh_key: ENC\[' "$dir/garden.yaml")" 1
+
+  local run
+  run=$(sed -n 's/^ExecStart=//p' "$unit")
+  mkdir -m 700 "$work/runtime"
+  is '秘密を置く' "$(clean env XDG_RUNTIME_DIR="$work/runtime" "$run" >/dev/null 2>"$work/err"; echo "exit=$?")" exit=0
+  is '秘密の中身' "$(cmp "$SECRET" "$work/bot" 2>&1 && echo same)" same
+  is '秘密の権限' "$(stat -Lc %a "$SECRET")" 600
+  is '秘密を ssh が読める' "$(ssh-keygen -y -f "$SECRET" | cut -d' ' -f1,2)" "$(cut -d' ' -f1,2 "$work/bot.pub")"
+
+  # 復号できない鍵では失敗し、前の秘密を残す
+  rm "$dir/age/keys.txt"
+  clean bash -c '. ~/.bashrc; age-keygen -o ~/.config/sops/age/keys.txt' 2>/dev/null
+  is '違う鍵: 失敗する' \
+    "$(clean env XDG_RUNTIME_DIR="$work/runtime" "$run" >/dev/null 2>&1 && echo ok || echo failed)" failed
+  is '違う鍵: 前の秘密を残す' "$(cmp "$SECRET" "$work/bot" 2>&1 && echo same)" same
+}
+
 # AGENTS.md に書いたコマンドの確認
 check_docs() {
   is 'claude auth login' \
@@ -374,6 +428,9 @@ check_all() {
   check_git
   check_starship
   check_nvim
+  check_runtimes
+  check_ssh
+  check_secrets
   check_docs
   check_broken_nix
   return "$failed"

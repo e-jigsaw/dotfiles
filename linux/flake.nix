@@ -7,8 +7,11 @@
     # nixpkgs-unstable を使うので nixvim も unstable 追従の main に合わせる
     nixvim.url = "github:nix-community/nixvim";
     nixvim.inputs.nixpkgs.follows = "nixpkgs";
+    # 秘密の復号と配置 (secrets.nix)
+    sops-nix.url = "github:Mic92/sops-nix";
+    sops-nix.inputs.nixpkgs.follows = "nixpkgs";
   };
-  outputs = { nixpkgs, home-manager, nixvim, ... }:
+  outputs = { nixpkgs, home-manager, nixvim, sops-nix, ... }:
   let
     system = "x86_64-linux";
     pkgs = import nixpkgs {
@@ -19,7 +22,11 @@
   {
     homeConfigurations."jigsaw@garden" = home-manager.lib.homeManagerConfiguration {
       inherit pkgs;
-      modules = [ ./home.nix ];
+      modules = [
+        sops-nix.homeManagerModules.sops
+        ./home.nix
+        ./secrets.nix
+      ];
       extraSpecialArgs = {
         # Mac と同じ設定の Neovim
         nvim = nixvim.legacyPackages.${system}.makeNixvimWithModule {
