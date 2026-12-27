@@ -332,7 +332,7 @@ check_ssh() {
     $'identitiesonly yes\nport 2222\nstricthostkeychecking true\nuser git'
   is 'ssh: 鍵' "$(sed -n 's/^identityfile //p' <<<"$conf")" "$SECRET"
   is 'ssh: ホスト鍵' "$(ssh-keygen -F '[git.jgs.me]:2222' -f "$hosts" 2>&1 | grep -c ' ssh-ed25519 ')" 1
-  is 'ssh: 他のホストには使わない' "$(clean ssh -G example.com | grep -cE '^port 2222|sops-nix')" 0
+  is 'ssh: 他のホストには使わない' "$(clean ssh -G example.com 2>/dev/null | grep -cE '^port 2222|sops-nix')" 0
 }
 
 # コンテナでは systemd の user manager が動かないので、unit のコマンドを直接実行する
@@ -349,8 +349,8 @@ check_secrets() {
   clean bash -c '. ~/.bashrc; age-keygen -o ~/.config/sops/age/keys.txt' 2>/dev/null
   ssh-keygen -q -t ed25519 -N '' -C test -f "$work/bot"
   { echo 'forgejo_ssh_key: |'; sed 's/^/  /' "$work/bot"; } >"$work/garden.yaml"
-  PATH="$NIX_PATHS:$BASE_PATH" nix shell --inputs-from ./linux nixpkgs#sops \
-    --extra-experimental-features 'nix-command flakes' -c sops encrypt \
+  PATH="$NIX_PATHS:$BASE_PATH" nix --extra-experimental-features 'nix-command flakes' \
+    shell --inputs-from ./linux nixpkgs#sops -c sops encrypt \
     --age "$("$HOME/.nix-profile/bin/age-keygen" -y "$dir/age/keys.txt")" "$work/garden.yaml" \
     >"$dir/garden.yaml" 2>"$work/sops.log" || cat "$work/sops.log"
   is '秘密 (前提: 暗号化されている)' "$(grep -c '^forgejo_ssh_key: ENC\[' "$dir/garden.yaml")" 1
