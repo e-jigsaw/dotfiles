@@ -17,6 +17,9 @@
       pkgs.btop
       pkgs.yazi
       pkgs.claude-code
+      # repo に mise.toml がない時の既定。非対話の SSH でも使えるように、mise ではなくここで入れる
+      pkgs.nodejs_24
+      pkgs.bun
       nvim
     ];
 

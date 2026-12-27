@@ -144,6 +144,22 @@ check_make() {
   # 2 回目以降の switch は、入った make で行う
   is '2 回目の make switch' \
     "$(clean bash -c '. ~/.bashrc; cd ~/dotfiles && make switch >/dev/null 2>&1 && echo ok')" ok
+
+  # o/garden の deploy.sh が置くファイルがあれば、公開しない設定を外さないように止まる
+  local private=~/.local/share/garden
+  mkdir -p "$private/home"
+  touch "$private/home/flake.nix"
+  is 'o/garden で適用した後の make switch: 止まる' \
+    "$(clean bash -c '. ~/.bashrc; cd ~/dotfiles && make switch 2>&1' | grep -c 'o/garden の ./deploy.sh')" 1
+  is 'o/garden で適用した後の make switch: PUBLIC_ONLY=1' \
+    "$(clean bash -c '. ~/.bashrc; cd ~/dotfiles && make switch PUBLIC_ONLY=1 >/dev/null 2>&1 && echo ok')" ok
+  rm -r "$private"
+}
+
+check_runtimes() {
+  is '非対話の node と bun' "$(clean bash -c '. ~/.bashrc; command -v node bun')" \
+    "$(printf "$HOME/.nix-profile/bin/%s\n" node bun)"
+  is 'node のバージョン' "$(clean bash -c '. ~/.bashrc; node -p "process.versions.node.split(\".\")[0]"')" 24
 }
 
 check_noninteractive() {
@@ -363,6 +379,7 @@ check_all() {
   write_pty_script
   check_backup
   check_make
+  check_runtimes
   check_noninteractive
   check_nounset
   check_path_order
