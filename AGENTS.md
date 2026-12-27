@@ -4,7 +4,7 @@
 
 ## Overview
 
-macOS (darwin) の dotfiles を GNU Stow と nix-darwin (Flakes) で管理するリポジトリ。Linux のマシン (garden) は Home Manager で管理する。
+macOS (darwin) の dotfiles を GNU Stow と nix-darwin (Flakes) で管理するリポジトリ。Linux のマシン (garden) は Home Manager で管理する。garden の設定のうち、公開しないものは Forgejo の `o/garden` にある。
 
 - `darwin/`: macOS 固有の設定ファイル (`.zshrc`, `.gitconfig`, nix-darwin フレーク等)
 - `common/`: OS 非依存の共通設定 (`dot-gitignore`)
@@ -32,7 +32,11 @@ nix-collect-garbage -d
 
 nix-darwin の switch は `darwin-rebuild switch` を直接叩かず `make switch` を使う。`LocalHostName` から flake の構成名 (`darwinConfigurations.<host>`) を選んで `sudo darwin-rebuild switch --flake ~/.config/nix-darwin#<host>` を実行してくれる。ホストを明示したい時は `make switch HOST=<name>`。sudo のパスワードが要るので、エージェントからは実行できない。ユーザに `! make switch` を打ってもらう。
 
-Linux (garden) では、同じ `make switch` と `make update` が `linux/` の Home Manager 設定を使う (`jigsaw@garden`)。`make switch` は `linux/flake.lock` で固定した `home-manager` を `nix run` で動かし、既存の dotfile を `*.before-hm` に退避する。`HOST` は使わない。導入の手順は下の「新規マシンセットアップ (garden)」。
+Linux (garden) では、同じ `make switch` と `make update` が `linux/` の Home Manager 設定を使う (`jigsaw@garden`)。`make switch` は `linux/flake.lock` で固定した `home-manager` を `nix run` で動かし、既存の dotfile を `*.before-hm` に退避する。`HOST` は使わない。
+
+**garden には、ここの `make switch` ではなく、Mac の `o/garden` の `./deploy.sh` で適用する。** `o/garden` は、この repo の `linux/` の flake を input として読み、公開しない設定 (秘密の配置、Forgejo への SSH) を重ねる。ここの `make switch` だとその分が外れるので、`deploy.sh` で適用したことがある garden では止まる。外してよければ `make switch PUBLIC_ONLY=1`。
+
+`o/garden` は、この repo の版を自分の `flake.lock` で固定している。ここの変更を garden に入れるには、main に merge してから、向こうで lock を更新して適用する。`homeConfigurations."jigsaw@garden"` と `packages.x86_64-linux.home-manager` は向こうが使うので、名前を変える時は向こうも直す。導入の手順は下の「新規マシンセットアップ (garden)」。
 
 `linux/` は `../files`、`../darwin`、`../common` を読むので、git の flake として評価する (`path:` は使わない)。新しいファイルは `git add` してから評価する。
 
@@ -159,7 +163,7 @@ gpg --list-secret-keys  # GPG 鍵確認
 
 garden は Debian 13 (x86_64) で、SSH だけで使う。Home Manager で設定する (flake は `linux/`)。前提: `o/garden` の `setup.sh` が成功していること (curl が入る)。
 
-**最初に開いている SSH 接続 (接続 A) は、手順 3 の確認が終わるまで閉じない。ログアウトも、再接続で置き換えることもしない。Nix のインストールも同じ。** インストーラはシェルの起動ファイルを書き換えるので、壊れた時に、元の接続が残っている必要がある。手順 1 と 2 は接続 A とは別の接続 B で行い、手順 3 の確認では、さらに別の接続を開く。
+**最初に開いている SSH 接続 (接続 A) は、手順 3 の確認が終わるまで閉じない。ログアウトも、再接続で置き換えることもしない。Nix のインストールも同じ。** インストーラはシェルの起動ファイルを書き換えるので、壊れた時に、元の接続が残っている必要がある。手順 1 は接続 A とは別の接続 B で行い、手順 3 の確認では、さらに別の接続を開く。
 
 SSH の接続は、すべて Mac のターミナルから行う (`ssh garden`)。
 
@@ -171,40 +175,19 @@ SSH の接続は、すべて Mac のターミナルから行う (`ssh garden`)�
 curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
 ```
 
-終わったら、接続 B を閉じて、新しい接続 B (`ssh garden`) を開く。それまで `nix` は PATH にない。接続 A は閉じない。
+終わったら、接続 B を閉じる。接続 A は閉じない。
 
-### 2. clone と最初の switch
+### 2. 最初の適用
 
-新しい接続 B で実行する。git と make は Debian に入っていないので、最初の switch だけ `nix shell` で使う。HTTPS で clone する。
-
-```bash
-mkdir -p ~/dev/github.com/e-jigsaw
-nix shell nixpkgs#git --extra-experimental-features 'nix-command flakes' -c git clone https://github.com/e-jigsaw/dotfiles.git ~/dev/github.com/e-jigsaw/dotfiles
-```
-
-clone が成功してから、続けて実行する。
+Mac の `o/garden` で実行する。garden に repo を clone する必要はない。
 
 ```bash
-cd ~/dev/github.com/e-jigsaw/dotfiles && nix shell nixpkgs#git nixpkgs#gnumake --extra-experimental-features 'nix-command flakes' -c make switch
+./deploy.sh --no-secrets
 ```
 
-既存の `~/.bashrc` などは `*.before-hm` に退避される。git と make は switch で入る。以降は、garden の同じ repo で、入った git と make を使う。
+既存の `~/.bashrc` などは `*.before-hm` に退避される。その後の更新と、秘密の置き方は、`o/garden` の AGENTS.md にある。
 
-repo の変更を適用する:
-
-```bash
-cd ~/dev/github.com/e-jigsaw/dotfiles
-git pull && make switch
-```
-
-lock を更新する:
-
-```bash
-cd ~/dev/github.com/e-jigsaw/dotfiles
-make update && make switch
-```
-
-`make update` は `linux/flake.lock` を書き換える。次の `git pull` の前に、`git commit -m 'chore: update linux flake.lock' linux/flake.lock` で commit するか、`git restore linux/flake.lock` で元に戻す。commit には、手順 4 の名前とメールアドレスが要る。commit した後は、`git pull` の代わりに `git pull --rebase` を使う (repo にも新しい commit があると、`git pull` は止まる)。元に戻した時は、次の `make switch` で前の lock のバージョンに戻る。
+`linux/` の input (nixpkgs など) の版を上げる時は、Linux なら `make update`、Mac なら `nix flake update --flake ./linux` を実行し、`linux/flake.lock` を commit する。
 
 ### 3. 新しいログインの確認
 
@@ -255,8 +238,7 @@ bash から zsh への切り替えは、対話の端末で `bash` として起�
 前の世代に戻すには、garden で、一覧から戻したい世代の path (`(current)` は含めない) を見て、その `activate` を実行する。
 
 ```bash
-cd ~/dev/github.com/e-jigsaw/dotfiles
-nix run ./linux#home-manager -- generations
+nix run "path:$HOME/.local/share/garden/home#home-manager" -- generations
 <一覧に出た path>/activate
 ```
 
@@ -266,7 +248,7 @@ nix run ./linux#home-manager -- generations
 ls -l ~/.local/state/nix/profiles/home-manager-*-link
 ```
 
-switch は、置き換えるファイルが既にあり、その `.before-hm` もあると、上書きせずに止まる。2 つのファイルを比べて、古い `.before-hm` を別の場所に移してから、もう一度 switch する。
+switch は、置き換えるファイルが既にあり、その `.before-hm` もあると、上書きせずに止まる。2 つのファイルを比べて、古い `.before-hm` を別の場所に移してから、もう一度適用する。
 
 最初の switch の前に戻すには、`*.before-hm` を元の名前に戻す。
 
