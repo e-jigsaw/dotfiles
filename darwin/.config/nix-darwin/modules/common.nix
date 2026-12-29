@@ -75,7 +75,6 @@
     ];
     casks = [
       "1password-cli"
-      "ghostty"
     ];
   };
 }
