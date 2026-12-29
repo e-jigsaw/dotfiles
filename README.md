@@ -13,53 +13,6 @@
 | @p    | pipe peco   |
 | @c    | pipe pbcopy |
 
-### herdr keybindings
-
-prefix: `Ctrl-b`。`Shift` は大文字キーを表す。
-
-#### pane
-
-| key | description |
-| --- | ----------- |
-| prefix + v | 右に分割 |
-| prefix + - | 下に分割 |
-| prefix + h/j/k/l | 左/下/上/右の pane に移動 |
-| prefix + Shift-h/j/k/l | 左/下/上/右の pane と入れ替え |
-| prefix + r | リサイズモード |
-| prefix + z | pane 最大化トグル |
-| prefix + x | pane を閉じる |
-| prefix + [ | コピーモード |
-
-#### tab
-
-| key | description |
-| --- | ----------- |
-| prefix + c | 新規タブ |
-| prefix + p / prefix + n | 前/次のタブ |
-| prefix + 1..9 | タブ 1–9 に移動 |
-| prefix + Shift-t | タブ名を変更 |
-| prefix + Shift-x | タブを閉じる |
-
-#### workspace / session
-
-| key | description |
-| --- | ----------- |
-| prefix + w | ワークスペースナビゲーション |
-| prefix + Shift-n | 新規ワークスペース |
-| prefix + Shift-w | ワークスペース名を変更 |
-| prefix + Shift-d | ワークスペースを閉じる |
-| prefix + g | Goto ピッカー |
-| prefix + b | サイドバー表示切り替え |
-| prefix + d | デタッチ（プロセスは維持） |
-
-#### other
-
-| key | description |
-| --- | ----------- |
-| prefix + ? | 有効なキーバインドのヘルプ |
-| prefix + s | 設定を開く |
-| prefix + Shift-r | 設定リロード |
-
 ### neovim keybindings
 
 [詳細な設定とキーバインド](darwin/.config/nix-darwin/nvim/README.md)
@@ -110,7 +63,7 @@ stow -v -t ~ darwin
 stow -v -t ~ --dotfiles common
 ```
 
-Or via make (stow + vscode + claude-skills):
+Or via make (stow + claude-skills):
 
 ```bash
 make install

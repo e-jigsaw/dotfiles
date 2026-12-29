@@ -95,7 +95,7 @@ nix run nix-darwin -- switch --flake .
 
 これにより以下がまとめて適用される:
 - `environment.systemPackages` に列挙した CLI ツール群
-- Homebrew Casks (ghostty, VSCode 等)
+- Homebrew Casks (ghostty 等)
 - macOS システム設定 (Dock, Finder, KeyRepeat)
 - Nerd Fonts
 

@@ -1,4 +1,4 @@
-{ pkgs, herdr, ... }: {
+{ pkgs, ... }: {
   nixpkgs.hostPlatform = "aarch64-darwin";
 
   users.users.jigsaw = {
@@ -18,15 +18,11 @@
     sops
     vhs
     yt-dlp
-    # flake input (github:herdrdev/herdr) から渡される
-    herdr
     (callPackage ../packages/tau.nix { })
   ];
 
   homebrew.casks = [
     "db-browser-for-sqlite"
     "google-chrome"
-    "openscad"
-    "visual-studio-code"
   ];
 }

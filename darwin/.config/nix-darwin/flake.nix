@@ -7,14 +7,11 @@
     # nixpkgs-unstable を使うので nixvim も unstable 追従の main に合わせる
     nixvim.url = "github:nix-community/nixvim";
     nixvim.inputs.nixpkgs.follows = "nixpkgs";
-    # herdr は公式 flake がソースビルドを提供している。リリースタグで固定する
-    herdr.url = "github:herdrdev/herdr/v0.9.1";
-    herdr.inputs.nixpkgs.follows = "nixpkgs";
     # qmd は公式 flake をリリースタグで固定し、Iris のみに導入する
     qmd.url = "github:tobi/qmd/v2.8.3";
     qmd.inputs.nixpkgs.follows = "nixpkgs";
   };
-  outputs = inputs@{ self, nix-darwin, nixpkgs, nixvim, herdr, qmd }:
+  outputs = inputs@{ self, nix-darwin, nixpkgs, nixvim, qmd }:
   let
     # nixvim ベースの Neovim パッケージを system ごとにビルドする
     mkNvim = system:
@@ -26,8 +23,6 @@
     # standalone 配布対象 (Mac + リモート Linux)
     nvimSystems = [ "aarch64-darwin" "x86_64-darwin" "x86_64-linux" "aarch64-linux" ];
     forNvimSystems = nixpkgs.lib.genAttrs nvimSystems;
-
-    herdrPkg = herdr.packages."aarch64-darwin".default;
   in
   {
     darwinConfigurations."JigsawStudio" = nix-darwin.lib.darwinSystem {
@@ -36,7 +31,7 @@
         ./modules/neovim.nix
         ./hosts/JigsawStudio.nix
       ];
-      specialArgs = { inherit self; nvim = mkNvim "aarch64-darwin"; herdr = herdrPkg; };
+      specialArgs = { inherit self; nvim = mkNvim "aarch64-darwin"; };
     };
     darwinConfigurations."JigsawMini" = nix-darwin.lib.darwinSystem {
       modules = [
