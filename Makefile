@@ -4,20 +4,13 @@ CLAUDE_SKILLS_SRC := $(DOTFILES)/darwin/.claude/skills
 CLAUDE_SKILLS_DST := $(HOME)/.claude/skills
 NIX_DARWIN := $(HOME)/.config/nix-darwin
 
-.PHONY: install stow vscode claude-skills update switch
+.PHONY: install stow claude-skills update switch
 
-install: stow vscode claude-skills
+install: stow claude-skills
 
 stow:
 	stow -v -t ~ darwin
 	stow -v --dotfiles -t ~ common
-
-vscode:
-ifeq ($(shell uname),Darwin)
-	@mkdir -p ~/Library/Application\ Support/Code/User
-	@ln -sf $(DOTFILES)/files/vscode/settings.json ~/Library/Application\ Support/Code/User/settings.json
-	@echo "VSCode settings linked"
-endif
 
 claude-skills:
 	@mkdir -p $(CLAUDE_SKILLS_DST)
