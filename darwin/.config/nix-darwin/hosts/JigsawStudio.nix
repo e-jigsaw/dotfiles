@@ -8,12 +8,14 @@
   system.primaryUser = "jigsaw";
 
   environment.systemPackages = with pkgs; [
+    age
     asciinema
     asciinema-agg
     ghq
     # iPhone のシステムログを読む (idevicesyslog)
     libimobiledevice
     nomad
+    sops
     vhs
     yt-dlp
     # flake input (github:herdrdev/herdr) から渡される
