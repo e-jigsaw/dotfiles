@@ -34,6 +34,9 @@
     yazi
     zoxide
     zsh-fzf-tab
+    # o/garden の秘密を暗号化する
+    sops
+    age
   ];
 
   # zsh-fzf-tab は share/fzf-tab 配下のみ持つので pathsToLink に足さないと
