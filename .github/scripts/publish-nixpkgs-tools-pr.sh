@@ -15,7 +15,7 @@ cd "$(dirname "$0")/../.."
 
 body="$table
 
-同じ nixpkgs の他のツールも一緒に上がる。取り込む手順は AGENTS.md の「ツールの新版の PR」。"
+nixpkgs を更新する。取り込む手順は AGENTS.md の「ツールの新版の PR」。"
 
 # --head はブランチ名だけで絞るので、fork からの PR を除く
 number=$(gh pr list --head "$branch" --base "$base" --state open --limit 100 \

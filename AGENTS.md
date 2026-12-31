@@ -293,7 +293,7 @@ label は `/etc/forgejo-runner/config.yaml` の `runner.labels` が使われる�
 
 ### ツールの新版の PR (GitHub Actions)
 
-`.github/workflows/nixpkgs-tools.yml` が毎週月曜の 09:17 (JST) に `nixpkgs` の input だけを更新して、見張るツールの版が変わっていたら `flake.lock` の PR を出す。見張るのは `pi-coding-agent` (tau) と `codex` (`darwin/.config/nix-darwin`)、`claude-code` (`linux`)。ツールは `.github/scripts/update-nixpkgs-tools.sh` の配列に足す。手動で動かす時は `gh workflow run nixpkgs-tools.yml`。
+`.github/workflows/nixpkgs-tools.yml` が毎週月曜の 09:17 (JST) に `nixpkgs` の input だけを更新して、nixpkgs から入れているパッケージのどれかに新版があれば `flake.lock` の PR を出す。PR には版が変わったパッケージが全部載る。一覧は各ホストの設定を評価して作るので、パッケージを足しても登録は要らない。Homebrew のパッケージと、版を固定している qmd は対象外。手動で動かす時は `gh workflow run nixpkgs-tools.yml`。
 
 PR のブランチ (`automation/nixpkgs-tools`) は、版の一覧が変わると force push されるので、自分の commit を積まない。
 
