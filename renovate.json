@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "nix-darwin の flake でリリースタグに固定した qmd",
+      "managerFilePatterns": ["/^darwin/\\.config/nix-darwin/flake\\.nix$/"],
+      "matchStrings": ["\"github:(?<depName>tobi/qmd)/(?<currentValue>v[^\"/]+)\""],
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "linux/test.sh がコンテナに入れる Nix",
+      "managerFilePatterns": ["/^linux/test\\.sh$/"],
+      "matchStrings": ["readonly NIX_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "NixOS/nix",
+      "datasourceTemplate": "github-tags"
+    }
+  ]
+}

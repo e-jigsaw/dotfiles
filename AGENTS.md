@@ -45,6 +45,31 @@ Linux (garden) では、同じ `make switch` と `make update` が `linux/` の 
 bash linux/test.sh
 ```
 
+## 固定した版の更新 (Renovate)
+
+Mend の Renovate GitHub App が、版を固定している依存の新しい版を見つけて PR を出す。設定は `renovate.json`。
+
+対象は `darwin/.config/nix-darwin/flake.nix` の qmd と、`linux/test.sh` の `NIX_VERSION`。ブランチ追従の input は対象外で、`make update` で上げる。版を固定する依存を足したら、`renovate.json` の `customManagers` にも足す。
+
+qmd の PR は `flake.nix` しか変えない。merge の前に、PR のブランチで `flake.lock` を更新して push する。
+
+```bash
+gh pr checkout <番号>
+nix flake update qmd --flake ./darwin/.config/nix-darwin
+git commit -am 'chore(nix): update flake.lock for qmd'
+git push
+```
+
+merge したら、Iris で `make switch` する (qmd は Iris だけに入る)。
+
+`NIX_VERSION` の PR は lock の更新が要らない。merge の前に、PR のブランチで `bash linux/test.sh` を流す。
+
+`renovate.json` を変えたら、次で確かめる。
+
+```bash
+npx -y --package renovate -- renovate-config-validator --strict renovate.json
+```
+
 ## 新規マシンセットアップ (Mac)
 
 新しい Mac を一から設定する手順。
