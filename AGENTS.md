@@ -51,7 +51,7 @@ Mend の Renovate GitHub App が、版を固定している依存の新しい版
 
 対象は `darwin/.config/nix-darwin/flake.nix` の qmd と、`linux/test.sh` の `NIX_VERSION`。ブランチ追従の input は対象外で、`make update` で上げる。版を固定する依存を足したら、`renovate.json` の `customManagers` にも足す。
 
-qmd の PR は `flake.nix` しか変えない。merge の前に、PR のブランチで `flake.lock` を更新して push する。
+qmd の PR は `flake.nix` しか変えない。merge の前に、PR のブランチで `flake.lock` を更新して push する。push すると Renovate はその PR を更新しなくなるので、取り込む時に行う。
 
 ```bash
 gh pr checkout <番号>
@@ -64,10 +64,10 @@ merge したら、Iris で `make switch` する (qmd は Iris だけに入る)�
 
 `NIX_VERSION` の PR は lock の更新が要らない。merge の前に、PR のブランチで `bash linux/test.sh` を流す。
 
-`renovate.json` を変えたら、次で確かめる。
+`renovate.json` を変えたら、リポジトリ直下で次を実行して確かめる。ファイル名を渡すと self-host 用の設定として検証されるので、渡さない。
 
 ```bash
-npx -y --package renovate -- renovate-config-validator --strict renovate.json
+npx -y --package renovate -- renovate-config-validator --strict
 ```
 
 ## 新規マシンセットアップ (Mac)
