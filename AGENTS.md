@@ -291,6 +291,16 @@ label は `/etc/forgejo-runner/config.yaml` の `runner.labels` が使われる�
 
 `files/zsh/aliases.zsh` と `files/git/aliases` は Mac と Linux で共有する。`darwin/.zshrc` は自分のシンボリックリンクをたどって `aliases.zsh` を読む。`darwin/.gitconfig` は `~/.gitconfig.aliases` を include する。`darwin/.gitconfig.aliases` は `../files/git/aliases` への相対リンクなので、Mac では repo の配置先を問わない。既存の Mac でも変更を取り込んだら一度 `stow -v -t ~ darwin` を実行する。
 
+### ツールの新版の PR (GitHub Actions)
+
+`.github/workflows/nixpkgs-tools.yml` が毎週月曜の 09:17 (JST) に `nixpkgs` の input だけを更新して、見張るツールの版が変わっていたら `flake.lock` の PR を出す。見張るのは `pi-coding-agent` (tau) と `codex` (`darwin/.config/nix-darwin`)、`claude-code` (`linux`)。ツールは `.github/scripts/update-nixpkgs-tools.sh` の配列に足す。手動で動かす時は `gh workflow run nixpkgs-tools.yml`。
+
+PR のブランチ (`automation/nixpkgs-tools`) は、版の一覧が変わると force push されるので、自分の commit を積まない。
+
+取り込む時は、merge した後、Mac は `make switch`、garden は「設定の適用」の手順で適用する。
+
+repo に 60 日動きがないと schedule が止まる。`gh workflow enable nixpkgs-tools.yml` で戻す。
+
 ### バージョン管理
 
 Git を使用。`.gitconfig` で GPG 署名が強制されている (`commit.gpgsign = true`)。`init.defaultBranch` は `m` だが、このリポジトリのデフォルトブランチは `main`。
