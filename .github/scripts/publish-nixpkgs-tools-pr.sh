@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# update-nixpkgs-tools.sh の表と flake.lock の差分を PR にする。
+# update-nixpkgs-tools.sh の表と差分を PR にする。
 # 使い方: publish-nixpkgs-tools-pr.sh <表のファイル>
 set -euo pipefail
 
 branch=automation/nixpkgs-tools
 base=main
-title='chore(nix): nixpkgs のツールを更新'
-locks=(darwin/.config/nix-darwin/flake.lock linux/flake.lock)
+title='chore(nix): ツールを更新'
+files=(darwin/.config/nix-darwin/flake.{nix,lock} linux/flake.lock linux/test.sh)
 
 table=$(cat "${1:?表のファイルを指定する}")
 [ -n "$table" ] || exit 0
@@ -15,7 +15,7 @@ cd "$(dirname "$0")/../.."
 
 body="$table
 
-nixpkgs を更新する。取り込む手順は AGENTS.md の「ツールの新版の PR」。"
+nixpkgs と、版を固定している依存を更新する。取り込む手順は AGENTS.md の「ツールの新版の PR」。"
 
 # --head はブランチ名だけで絞るので、fork からの PR を除く
 number=$(gh pr list --head "$branch" --base "$base" --state open --limit 100 \
@@ -38,7 +38,7 @@ export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
 export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 
 git switch -C "$branch"
-git commit -m "$title" -- "${locks[@]}"
+git commit -m "$title" -- "${files[@]}"
 git push --force origin "HEAD:refs/heads/$branch"
 
 if [ -z "$number" ]; then

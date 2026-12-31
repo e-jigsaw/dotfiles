@@ -293,11 +293,13 @@ label は `/etc/forgejo-runner/config.yaml` の `runner.labels` が使われる�
 
 ### ツールの新版の PR (GitHub Actions)
 
-`.github/workflows/nixpkgs-tools.yml` が毎週月曜の 09:17 (JST) に `nixpkgs` の input だけを更新して、nixpkgs から入れているパッケージのどれかに新版があれば `flake.lock` の PR を出す。PR には版が変わったパッケージが全部載る。一覧は各ホストの設定を評価して作るので、パッケージを足しても登録は要らない。Homebrew のパッケージと、版を固定している qmd は対象外。手動で動かす時は `gh workflow run nixpkgs-tools.yml`。
+`.github/workflows/nixpkgs-tools.yml` が毎週月曜の 09:17 (JST) に `nixpkgs` の input だけを更新して、nixpkgs から入れているパッケージのどれかに新版があれば `flake.lock` の PR を出す。PR には版が変わったパッケージが全部載る。一覧は各ホストの設定を評価して作るので、パッケージを足しても登録は要らない。Homebrew のパッケージは対象外。手動で動かす時は `gh workflow run nixpkgs-tools.yml`。
+
+版を固定している依存 (`flake.nix` の qmd と、`linux/test.sh` の `NIX_VERSION`) も、最新のタグに書き換えて同じ PR に入れる。版を固定する依存を足したら、`.github/scripts/update-nixpkgs-tools.sh` の `bump` にも足す。
 
 PR のブランチ (`automation/nixpkgs-tools`) は、版の一覧が変わると force push されるので、自分の commit を積まない。
 
-取り込む時は、merge した後、Mac は `make switch`、garden は「設定の適用」の手順で適用する。
+表に `linux/test.sh` の行がある時は、merge の前に PR のブランチで `bash linux/test.sh` を流す。merge した後、Mac は `make switch`、garden は「設定の適用」の手順で適用する。
 
 repo に 60 日動きがないと schedule が止まる。`gh workflow enable nixpkgs-tools.yml` で戻す。
 
