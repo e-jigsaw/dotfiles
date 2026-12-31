@@ -44,9 +44,10 @@ git push --force origin "HEAD:refs/heads/$branch"
 if [ -z "$number" ]; then
   gh pr create --head "$branch" --base "$base" --title "$title" --body "$body"
 else
-  # 本文の更新と push だけでは通知が来ないので、コメントも付ける
-  gh pr edit "$number" --body "$body"
+  # 本文の更新と push だけでは通知が来ないので、コメントも付ける。
+  # 本文を先に変えると、コメントに失敗した時に次の実行で「同じ内容」になり、通知が来ない
   gh pr comment "$number" --body "内容が変わった。
 
 $table"
+  gh pr edit "$number" --body "$body"
 fi
